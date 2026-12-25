@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- The site is one route (`/`) playing a fixed sequence of scenes held in React state (`src/components/christmas`), not separate routes: it is a single continuous film, and a reload should start it again.
+- Scene pictures are 9:16 and drawn inside `Stage`; anything placed on a picture uses percentages of the picture, so it stays aligned on every screen size.
+- Letters, house photo assignments and the entrance check live in `src/lib` as fixed content; no editing UI or database, by the owner's request.
+- The entrance number is checked in a server function against a fingerprint, so the number never ships to the browser.
