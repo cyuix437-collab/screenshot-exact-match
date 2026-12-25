@@ -31,8 +31,8 @@ const SCENES: Record<SceneId, ComponentType<SceneProps>> = {
   finale: FinaleScene,
 };
 
-// Snow falls outdoors only; indoors it stays behind the window.
-const OUTDOORS: SceneId[] = ["pin", "village", "sky", "path", "finale"];
+// Snow never stops; in these scenes she is indoors, so it thins to a few foreground flakes.
+const INDOORS: SceneId[] = ["letter", "presents", "notes", "gift"];
 const HEARTS_TO_FIND = 5;
 
 function Film() {
@@ -44,6 +44,7 @@ function Film() {
   const [heart, setHeart] = useState<{ id: number; left: number } | null>(null);
   const [found, setFound] = useState(0);
   const [secret, setSecret] = useState(false);
+  const [inHouse, setInHouse] = useState(false);
   const busy = useRef(false);
 
   const go = useCallback((next: SceneId) => {
@@ -83,10 +84,10 @@ function Film() {
   return (
     <>
       <div key={`${scene}-${run}`} className="absolute inset-0">
-        <Scene go={go} />
+        <Scene go={go} setIndoors={setInHouse} />
       </div>
 
-      <Snow active={OUTDOORS.includes(scene)} />
+      <Snow indoors={INDOORS.includes(scene) || inHouse} />
 
       {heart && !secret && (
         <button
@@ -148,7 +149,7 @@ function Film() {
       <div
         aria-hidden
         className={cn(
-          "pointer-events-none absolute inset-0 z-50 bg-midnight-deep transition-opacity duration-[900ms] ease-in-out",
+          "pointer-events-none absolute inset-0 z-[44] bg-midnight-deep transition-opacity duration-[900ms] ease-in-out",
           curtain ? "opacity-100" : "opacity-0",
         )}
       />

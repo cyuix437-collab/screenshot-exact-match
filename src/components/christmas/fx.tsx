@@ -26,7 +26,11 @@ export const ORDER = [
   "finale",
 ] as const;
 export type SceneId = (typeof ORDER)[number];
-export type SceneProps = { go: (id: SceneId) => void };
+export type SceneProps = {
+  go: (id: SceneId) => void;
+  /** tell the film she has stepped inside a house, so the snow thins to the foreground */
+  setIndoors: (on: boolean) => void;
+};
 
 /** setTimeout that is cancelled when the scene goes away. */
 export function useAfter() {
@@ -94,18 +98,20 @@ export function Stage({
   src,
   children,
   innerStyle,
+  innerClassName,
   priority,
   still,
 }: {
   src: string;
   children?: ReactNode;
   innerStyle?: CSSProperties | undefined;
+  innerClassName?: string;
   priority?: boolean;
   still?: boolean;
 }) {
   return (
     <div className="stage">
-      <div className="stage-inner" style={innerStyle}>
+      <div className={cn("stage-inner", innerClassName)} style={innerStyle}>
         <img
           src={src}
           alt=""
@@ -147,7 +153,7 @@ export function LetterPaper({
 }) {
   return (
     <div
-      className="fade-in absolute inset-0 z-40 flex items-center justify-center bg-midnight-deep/75 backdrop-blur-sm"
+      className="fade-in absolute inset-0 z-[46] flex items-center justify-center bg-midnight-deep/75 backdrop-blur-sm"
       style={{ animationDuration: "0.7s" }}
     >
       <article className="letter-paper flex max-h-[86%] w-[88%] flex-col">

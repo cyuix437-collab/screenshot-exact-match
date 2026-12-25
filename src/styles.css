@@ -331,20 +331,45 @@ button {
 .door-r { right: 0; animation: door-r 1.3s 0.15s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
 @keyframes door-l { to { transform: translateX(-102%); } }
 @keyframes door-r { to { transform: translateX(102%); } }
-.world {
-  background:
-    radial-gradient(120% 60% at 50% 0%, color-mix(in oklab, var(--world) 70%, transparent), transparent 70%),
-    linear-gradient(to bottom, color-mix(in oklab, var(--world) 45%, var(--midnight-deep)), var(--midnight-deep));
+.walk-in {
+  transform-origin: 50% 46%;
+  animation:
+    walk-forward 7.2s cubic-bezier(0.4, 0.05, 0.5, 1) forwards,
+    walk-step 0.62s ease-in-out infinite alternate;
 }
-.polaroid {
+@keyframes walk-forward {
+  from { scale: 1; }
+  to { scale: 2.7; }
+}
+@keyframes walk-step {
+  from { translate: -0.25% 0; }
+  to { translate: 0.25% -0.9%; }
+}
+.photo-frame {
+  position: absolute;
+  padding: 0.28rem;
   background: var(--paper);
-  padding: 0.45rem 0.45rem 1.4rem;
-  border-radius: 4px;
-  box-shadow: var(--shadow-soft);
-  transition: transform 0.35s ease;
-  animation: note-in 1s ease both;
+  border: 0.42rem solid oklch(0.42 0.08 55);
+  border-image: linear-gradient(135deg, oklch(0.7 0.12 82), oklch(0.38 0.08 50) 35%, oklch(0.72 0.13 85) 60%, oklch(0.34 0.07 45)) 1;
+  box-shadow: 0 12px 20px oklch(0 0 0 / 0.5), 0 2px 4px oklch(0 0 0 / 0.4);
+  transition: scale 0.35s ease;
+  animation: frame-in 1s ease both;
 }
-.polaroid:hover { transform: rotate(0deg) scale(1.03) !important; }
+button.photo-frame:hover, button.photo-frame:focus-visible { scale: 1.04; outline: none; }
+@keyframes frame-in {
+  from { opacity: 0; translate: 0 -14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.photo-zoom {
+  border: 0.4rem solid var(--paper);
+  border-radius: 3px;
+  box-shadow: 0 0 60px color-mix(in oklab, var(--gold) 35%, transparent), 0 24px 50px oklch(0 0 0 / 0.7);
+  animation: photo-zoom 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes photo-zoom {
+  from { opacity: 0; transform: scale(0.72) rotate(-2deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
 
 /* ---------- paper letter ---------- */
 .letter-paper {
@@ -581,5 +606,5 @@ button {
 @keyframes draw-line { to { stroke-dashoffset: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .kenburns, .note, .breathe, .big-star, .gift-aura { animation-duration: 0.01s; animation-iteration-count: 1; }
+  .kenburns, .walk-in, .note, .breathe, .big-star, .gift-aura { animation-duration: 0.01s; animation-iteration-count: 1; }
 }

@@ -1,8 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, Delete, Snowflake } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import entranceImg from "@/assets/scenes/entrance.jpg.asset.json";
 import globeImg from "@/assets/scenes/globe.jpg.asset.json";
 import pinImg from "@/assets/scenes/pin.jpg.asset.json";
 import villageImg from "@/assets/scenes/village.jpg.asset.json";
@@ -12,6 +13,9 @@ import { sfx } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
 import { Glint, Stage, useAfter, useSparkle, type SceneProps } from "./fx";
+
+// The walk into the village plays once per visit; coming back from a later scene lands on the viewpoint.
+let walkedIn = false;
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"] as const;
 
@@ -52,6 +56,10 @@ export function PinScene({ go }: SceneProps) {
       onError: fail,
     });
   };
+
+  useEffect(() => {
+    walkedIn = false;
+  }, []);
 
   const pressRef = useRef(press);
   useEffect(() => {
@@ -237,91 +245,128 @@ export function GlobeScene({ go }: SceneProps) {
 
 /* ------------------------------------------------------------------ */
 
-const TILT = [-3, 2.5, -1.5];
+const TILT = [-2.5, 2, -1.5];
+const FRAME_TOP = 14;
+
+/** Where each frame hangs on the room's bare wall, in percentages of the interior picture. */
+function framePlaces(count: number, wall: number) {
+  if (count === 2) {
+    const w = 30;
+    return [
+      { left: wall - w - 2, top: FRAME_TOP + 4, width: w },
+      { left: wall + 2, top: FRAME_TOP + 4, width: w },
+    ];
+  }
+  const w = 29;
+  return [
+    { left: wall - w - 1.5, top: FRAME_TOP, width: w },
+    { left: wall + 1.5, top: FRAME_TOP, width: w },
+    { left: wall - w / 2, top: FRAME_TOP + 19, width: w },
+  ];
+}
 
 function Gallery({ house, onClose }: { house: House; onClose: () => void }) {
   const [zoomed, setZoomed] = useState<string | null>(null);
-  const three = house.photos.length === 3;
+  const places = framePlaces(house.photos.length, house.wall);
 
   return (
     <>
-      <div
-        className="world absolute inset-0 z-40 overflow-x-hidden overflow-y-auto"
-        style={{ "--world": house.world } as CSSProperties}
-      >
-        <div className="door-l" />
-        <div className="door-r" />
-        <div className="flex min-h-full flex-col items-center px-6 pt-14 pb-7">
-          <img src={house.image} alt="" className="w-24" />
-          <h2 className="mt-1 text-center font-script text-[2.2rem] leading-tight text-glow">
-            a little piece of us ♡
-          </h2>
-          {house.photos.length > 0 ? (
-            <div className="mt-7 grid w-full grid-cols-2 gap-4">
-              {house.photos.map((src, i) => (
-                <button
-                  key={src}
-                  type="button"
-                  aria-label={`photo ${i + 1}`}
-                  onClick={() => {
-                    sfx("tap");
-                    setZoomed(src);
-                  }}
-                  className={cn(
-                    "polaroid cursor-zoom-in",
-                    three && i === 2 && "col-span-2 mx-auto w-[calc(50%-0.5rem)]",
-                  )}
-                  style={{ transform: `rotate(${TILT[i] ?? 0}deg)`, animationDelay: `${1 + i * 0.3}s` }}
-                >
-                  <img src={src} alt="a memory of us" className="aspect-[3/4] w-full object-cover object-top" />
-                </button>
-              ))}
-            </div>
-          ) : (
+      <div className="absolute inset-0 z-40 overflow-hidden bg-midnight-deep">
+        <Stage src={house.interior} still>
+          {house.photos.map((src, i) => {
+            const at = places[i];
+            if (!at) return null;
+            return (
+              <button
+                key={src}
+                type="button"
+                aria-label={`photo ${i + 1}`}
+                onClick={() => {
+                  sfx("tap");
+                  setZoomed(src);
+                }}
+                className="photo-frame cursor-zoom-in"
+                style={{
+                  left: `${at.left}%`,
+                  top: `${at.top}%`,
+                  width: `${at.width}%`,
+                  transform: `rotate(${TILT[i] ?? 0}deg)`,
+                  animationDelay: `${1.1 + i * 0.3}s`,
+                }}
+              >
+                <img src={src} alt="a memory of us" className="aspect-[3/4] w-full object-cover object-top" />
+              </button>
+            );
+          })}
+          {house.photos.length === 0 && (
             <div
-              className="glass fade-up mt-10 flex w-full flex-col items-center rounded-2xl px-6 py-12 text-center"
-              style={{ animationDelay: "1s" }}
+              className="photo-frame"
+              style={{ left: `${house.wall - 24}%`, top: `${FRAME_TOP}%`, width: "48%", animationDelay: "1.1s" }}
             >
-              <Snowflake className="breathe size-10 text-gold-soft" strokeWidth={1} />
-              <p className="mt-5 font-script text-2xl leading-snug">
-                this little house is still waiting for our next memory ♡
-              </p>
+              <div className="flex aspect-[3/4] w-full flex-col items-center justify-center bg-paper px-3 text-center text-ink">
+                <Snowflake className="breathe size-8 text-crimson" strokeWidth={1} />
+                <p className="mt-3 font-script text-[1.35rem] leading-snug">
+                  this little house is still waiting for our next memory ♡
+                </p>
+              </div>
             </div>
           )}
-          <div className="mt-auto pt-9">
-            <button type="button" className="pill" onClick={onClose}>
-              <ChevronLeft className="size-4" /> back to the village
-            </button>
-          </div>
+        </Stage>
+        <div className="scrim-top pointer-events-none absolute inset-x-0 top-0 h-[16%]" />
+        <h2 className="fade-up pointer-events-none absolute inset-x-14 top-3 text-center font-script text-[1.8rem] leading-[2.75rem] whitespace-nowrap text-glow">
+          a little piece of us ♡
+        </h2>
+        <div className="absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] flex justify-center">
+          <button type="button" className="pill" onClick={onClose}>
+            <ChevronLeft className="size-4" /> back to the village
+          </button>
         </div>
+        <div className="door-l" />
+        <div className="door-r" />
       </div>
       {zoomed && (
         <button
           type="button"
           aria-label="close photo"
-          className="fade-in absolute inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-midnight-deep/92 p-4 backdrop-blur-sm"
+          className="fade-in absolute inset-0 z-[48] flex cursor-zoom-out items-center justify-center bg-midnight-deep/88 p-5 backdrop-blur-sm"
           style={{ animationDuration: "0.5s" }}
           onClick={() => setZoomed(null)}
         >
-          <img
-            src={zoomed}
-            alt="a memory of us, enlarged"
-            className="max-h-full max-w-full rounded-md object-contain shadow-2xl"
-          />
+          <img src={zoomed} alt="a memory of us, enlarged" className="photo-zoom max-h-full max-w-full object-contain" />
         </button>
       )}
     </>
   );
 }
 
-export function VillageScene(_: SceneProps) {
+export function VillageScene({ setIndoors }: SceneProps) {
   const after = useAfter();
+  const [phase, setPhase] = useState<"walk" | "arrive" | "view">(walkedIn ? "view" : "walk");
   const [entering, setEntering] = useState<House | null>(null);
   const [open, setOpen] = useState<House | null>(null);
   const [visited, setVisited] = useState<number[]>([]);
 
+  // walk in through the entrance, then settle on the viewpoint over all six houses
+  useEffect(() => {
+    if (walkedIn) return;
+    const arrive = window.setTimeout(() => setPhase("arrive"), 4700);
+    const settle = window.setTimeout(() => {
+      walkedIn = true;
+      setPhase("view");
+    }, 7000);
+    return () => {
+      window.clearTimeout(arrive);
+      window.clearTimeout(settle);
+    };
+  }, []);
+
+  useEffect(() => {
+    setIndoors(open !== null);
+    return () => setIndoors(false);
+  }, [open, setIndoors]);
+
   const enter = (house: House) => {
-    if (entering || open) return;
+    if (phase !== "view" || entering || open) return;
     sfx("door");
     setEntering(house);
     after(1300, () => {
@@ -333,51 +378,81 @@ export function VillageScene(_: SceneProps) {
 
   return (
     <>
-      <Stage
-        src={villageImg.url}
-        still
-        innerStyle={
-          entering
-            ? {
-                transformOrigin: `${entering.x}% ${entering.bottom - 3}%`,
-                transform: "scale(3.6)",
-                transition: "transform 1.35s cubic-bezier(0.6, 0, 0.3, 1)",
-              }
-            : undefined
-        }
+      {phase !== "view" && <Stage src={entranceImg.url} still priority innerClassName="walk-in" />}
+      <div
+        data-testid="viewpoint"
+        data-ready={phase === "view"}
+        className={cn(
+          "absolute inset-0 transition-opacity duration-[2200ms] ease-in-out",
+          phase === "walk" ? "pointer-events-none opacity-0" : "opacity-100",
+        )}
       >
-        {houses.map((h, i) => (
-          <button
-            key={h.id}
-            type="button"
-            aria-label={`house ${h.id}`}
-            className="house cursor-pointer"
-            style={{
-              left: `${h.x}%`,
-              bottom: `${100 - h.bottom}%`,
-              width: `${h.width}%`,
-              animationDelay: `${0.3 + i * 0.18}s`,
-            }}
-            onClick={() => enter(h)}
-          >
-            <img src={h.image} alt="" draggable={false} className="block w-full select-none" />
-            {visited.includes(h.id) && (
-              <span className="fade-in absolute -top-1 left-1/2 -translate-x-1/2 text-sm text-gold-soft text-glow">
-                ♡
-              </span>
-            )}
-          </button>
-        ))}
-      </Stage>
+        <Stage
+          src={villageImg.url}
+          still
+          innerStyle={
+            entering
+              ? {
+                  transformOrigin: `${entering.x}% ${entering.bottom - 3}%`,
+                  transform: "scale(3.6)",
+                  transition: "transform 1.35s cubic-bezier(0.6, 0, 0.3, 1)",
+                }
+              : {
+                  transformOrigin: "50% 60%",
+                  transform: phase === "walk" ? "scale(1.25)" : "scale(1)",
+                  transition: phase === "arrive" ? "transform 2.6s cubic-bezier(0.2, 0.6, 0.3, 1)" : undefined,
+                }
+          }
+        >
+          {houses.map((h, i) => (
+            <button
+              key={h.id}
+              type="button"
+              aria-label={`house ${h.id}`}
+              className="house cursor-pointer"
+              style={{
+                left: `${h.x}%`,
+                bottom: `${100 - h.bottom}%`,
+                width: `${h.width}%`,
+                animationDelay: `${0.3 + i * 0.18}s`,
+              }}
+              onClick={() => enter(h)}
+            >
+              <img src={h.image} alt="" draggable={false} className="block w-full select-none" />
+              {visited.includes(h.id) && (
+                <span className="fade-in absolute -top-1 left-1/2 -translate-x-1/2 text-sm text-gold-soft text-glow">
+                  ♡
+                </span>
+              )}
+            </button>
+          ))}
+        </Stage>
+      </div>
       <div
         className={cn(
           "pointer-events-none absolute inset-0 z-10 bg-gold-soft transition-opacity duration-[1200ms] ease-in",
           entering ? "opacity-90" : "opacity-0 duration-0",
         )}
       />
-      <p className="breathe pointer-events-none absolute inset-x-0 top-[8cqh] z-10 text-center font-script text-[1.9rem] text-glow">
-        tap a little house ♡
-      </p>
+      {phase !== "view" ? (
+        <p
+          key="welcome"
+          className={cn(
+            "fade-up pointer-events-none absolute inset-x-8 top-[9cqh] z-10 text-center font-script text-[2.1rem] leading-tight text-glow transition-opacity duration-1000",
+            phase === "arrive" && "!opacity-0",
+          )}
+          style={{ animationDelay: "0.8s" }}
+        >
+          welcome to our little christmas town ♡
+        </p>
+      ) : (
+        <p
+          key="choose"
+          className="fade-up pointer-events-none absolute inset-x-8 top-[7cqh] z-10 text-center font-script text-[1.8rem] leading-tight text-glow"
+        >
+          take a little walk and choose a house to explore
+        </p>
+      )}
       {open && <Gallery key={open.id} house={open} onClose={() => setOpen(null)} />}
     </>
   );
